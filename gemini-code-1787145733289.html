@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHW Pulse — Community Health Portal</title>
+    <style>
+        :root {
+            /* Color Tokens (60-30-10 Palette) */
+            --bg-base: #f8fafc;
+            --surface-card: #ffffff;
+            --surface-glass: rgba(255, 255, 255, 0.85);
+            
+            --brand-primary: #0d9488;
+            --brand-dark: #0f766e;
+            --brand-gradient: linear-gradient(135deg, #0d9488 0%, #4f46e5 100%);
+            --accent-indigo: #6366f1;
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --border-focus: #0d9488;
+
+            /* Elevation & FX */
+            --shadow-subtle: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+            --shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.12);
+            --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+            --radius-xl: 20px;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-pill: 9999px;
+            
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-family); }
+        
+        body { 
+            background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.06), transparent 50%), var(--bg-base); 
+            color: var(--text-main); 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        /* GLASS HEADER */
+        header { 
+            position: sticky; 
+            top: 0; 
+            z-index: 50; 
+            background: var(--surface-glass); 
+            backdrop-filter: blur(12px); 
+            border-bottom: 1px solid var(--border); 
+            padding: 0.875rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        .logo-area { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon {
+            width: 40px; height: 40px; border-radius: var(--radius-md);
+            background: var(--brand-gradient); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem; font-weight: bold; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+        }
+        .logo-area h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; background: var(--brand-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .header-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+        /* BUTTON SYSTEM */
+        .btn { 
+            padding: 0.625rem 1.125rem; border-radius: var(--radius-md); border: none; 
+            font-weight: 600; font-size: 0.875rem; cursor: pointer; 
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); 
+            display: inline-flex; align-items: center; gap: 0.5rem; outline: none;
+        }
+        .btn-primary { background: var(--brand-gradient); color: white; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35); }
+        .btn-primary:active { transform: scale(0.98); }
+        
+        .btn-secondary { background: #e0f2fe; color: #0284c7; }
+        .btn-secondary:hover { background: #bae6fd; }
+        
+        .btn-danger { background: #ffe4e6; color: var(--accent-rose); }
+        .btn-danger:hover { background: #fecdd3; }
+        
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-main); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+        /* LAYOUT CONTAINER */
+        .container { max-width: 1200px; margin: 0 auto; width: 100%; padding: 2rem 1.5rem; flex: 1; }
+
+        .view { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .view.active { display: block; opacity: 1; }
+
+        /* CARDS & GRID */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+        
+        .card { 
+            background: var(--surface-card); border-radius: var(--radius-xl); 
+            border: 1px solid var(--border); padding: 1.5rem; 
+            box-shadow: var(--shadow-subtle); transition: all 0.25s ease; 
+        }
+        .card-clickable { cursor: pointer; }
+        .card-clickable:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: rgba(13, 148, 136, 0.4); }
+
+        /* MODAL OVERLAYS */
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+            background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(8px); 
+            display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; 
+        }
+        .modal { 
+            background: white; border-radius: var(--radius-xl); width: 100%; max-width: 500px; 
+            padding: 1.75rem; box-shadow: var(--shadow-modal); border: 1px solid var(--border);
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .modal-header { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+
+        /* FORMS */
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label { display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .form-control { 
+            width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border); 
+            border-radius: var(--radius-md); font-size: 0.9375rem; transition: all 0.2s ease; background: #f8fafc;
+        }
+        .form-control:focus { outline: none; border-color: var(--border-focus); background: white; box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12); }
+
+        .alert-error { background-color: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; margin-bottom: 1rem; display: none; }
+
+        /* BADGES */
+        .badge { padding: 0.35rem 0.75rem; border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; }
+        .badge-member { background: #e0f2fe; color: #0369a1; }
+        .badge-guest { background: #fef3c7; color: #b45309; }
+        .badge-admin { background: #fce7f3; color: #9d174d; }
+        .badge-chw { background: #ccfbf1; color: #0f766e; }
+
+        /* TIMELINE */
+        .timeline { border-left: 2px solid var(--border); padding-left: 1.25rem; margin-top: 1rem; }
+        .timeline-item { position: relative; margin-bottom: 1.5rem; }
+        .timeline-item::before { content: ""; position: absolute; left: -1.6rem; top: 0.25rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--brand-primary); box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.2); }
+        .timeline-date { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem; }
+
+        /* TABLES */
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 1rem; }
+        th, td { text-align: left; padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+        th { background: #f8fafc; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+        tr:hover td { background-color: #faf5ff; }
+
+        /* AI FLOATING WIDGET */
+        .ai-widget { position: fixed; bottom: 1.75rem; right: 1.75rem; z-index: 900; }
+        .ai-btn { 
+            width: 60px; height: 60px; border-radius: 50%; background: var(--brand-gradient); 
+            color: white; border: none; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35); 
+            cursor: pointer; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; 
+            transition: transform 0.2s ease;
+        }
+        .ai-btn:hover { transform: scale(1.08); }
+        .ai-drawer { 
+            position: fixed; bottom: 5.5rem; right: 1.75rem; width: 360px; height: 480px; 
+            background: white; border-radius: var(--radius-xl); box-shadow: var(--shadow-modal); 
+            border: 1px solid var(--border); display: none; flex-direction: column; overflow: hidden; z-index: 901; 
+        }
+        .ai-drawer.open { display: flex; animation: modalPop 0.2s ease; }
+        .ai-header { background: var(--brand-gradient); color: white; padding: 1rem 1.25rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .ai-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; background: #f8fafc; }
+        .msg { padding: 0.75rem 1rem; border-radius: var(--radius-lg); font-size: 0.84rem; max-width: 85%; line-height: 1.4; }
+        .msg-bot { background: white; border: 1px solid var(--border); align-self: flex-start; box-shadow: var(--shadow-subtle); }
+        .msg-user { background: var(--accent-indigo); color: white; align-self: flex-end; }
+        .ai-input-area { padding: 0.75rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; background: white; }
+
+        .tab-bar { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+        .tab { padding: 0.625rem 1.25rem; cursor: pointer; border-bottom: 2px solid transparent; font-size: 0.875rem; font-weight: 600; color: var(--text-muted); transition: all 0.2s ease; }
+        .tab.active { border-color: var(--brand-primary); color: var(--brand-primary); }
+
+        .avatar-circle { width: 42px; height: 42px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <!-- PRIVACY POLICY MODAL -->
+    <div id="privacyModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">🔒 Community Health Data Privacy Agreement</div>
+            <div style="font-size: 0.875rem; color: var(--text-muted); height: 200px; overflow-y: auto; margin-bottom: 1.25rem; border: 1px solid var(--border); padding: 1rem; border-radius: var(--radius-md); background: #f8fafc; line-height: 1.5;">
+                <p><strong>Notice to Health Workers:</strong></p><br>
+                <p>1. <strong>Confidentiality:</strong> Patient information accessed via this portal is strictly confidential under patient protection guidelines.</p><br>
+                <p>2. <strong>Parental Authorization:</strong> Family medical records require OTP authorization sent to the registered parent email before viewing.</p><br>
+                <p>3. <strong>Data Synchronization:</strong> Clinical entries are securely synchronized to regional referral hospital systems via HL7 FHIR standards.</p>
+            </div>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="acceptPrivacy()">I Accept & Agree to Terms</button>
+        </div>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">🩺</div>
+            <h1>CHW Pulse Portal</h1>
+        </div>
+        <div class="header-actions" id="headerActions" style="display:none;">
+            <button class="btn btn-outline" id="adminNavBtn" onclick="showView('adminUsersView')">⚙️ Account Management</button>
+            <button class="btn btn-outline" onclick="showView('familiesView')">🏠 Families</button>
+            <button class="btn btn-danger" onclick="triggerEmergencyCall()">🚨 Emergency</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- VIEW 1: AUTHENTICATION PORTAL -->
+        <div id="authView" class="view active">
+            <div style="max-width: 420px; margin: 3rem auto;" class="card">
+                <div class="tab-bar">
+                    <div class="tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign In</div>
+                    <div class="tab" id="tabSignup" onclick="switchAuthTab('signup')">Create Account</div>
+                </div>
+
+                <div id="authError" class="alert-error"></div>
+
+                <form id="authForm" onsubmit="handleAuth(event)">
+                    <div class="form-group" id="signupExtra" style="display: none;">
+                        <label>Full Name</label>
+                        <input type="text" class="form-control" id="authName" placeholder="e.g. Sarah Jenkins">
+                    </div>
+                    <div class="form-group">
+                        <label>Worker ID / Email</label>
+                        <input type="email" class="form-control" id="authEmail" required placeholder="chw.worker@health.org">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" class="form-control" id="authPassword" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" id="authSubmitBtn">Login to Portal</button>
+                </form>
+
+                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
+                    <strong>Demo Credentials:</strong><br>
+                    • <strong>Admin:</strong> <code>admin@health.org</code> / <code>Admin123!</code><br>
+                    • <strong>CHW Worker:</strong> <code>chw.worker@health.org</code> / <code>Password123!</code>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: FAMILIES DASHBOARD -->
+        <div id="familiesView" class="view">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2>Registered Community Families</h2>
+                    <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem;" id="userRoleBanner">Logged in user role.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('addFamilyModal')">+ Register New Family</button>
+            </div>
+            <div class="grid-3" id="familiesGrid"></div>
+        </div>
+
+        <!-- VIEW 3: FAMILY DETAILS -->
+        <div id="familyDetailView" class="view">
+            <button class="btn btn-outline" onclick="showView('familiesView')" style="margin-bottom: 1.25rem;">← Back to Families List</button>
+            
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2 id="familyTitle" style="font-size: 1.5rem;">Family Name</h2>
+                        <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem;" id="familyParentEmail">Parent Email: -</p>
+                        <p style="font-size: 0.8125rem; color: var(--brand-primary); font-weight: 600; margin-top: 0.35rem;" id="familyAssignedCHW">Assigned CHW: -</p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="openAddMemberModal('Member')">+ Add Member</button>
+                        <button class="btn btn-outline" onclick="openAddMemberModal('Guest')">+ Add Guest</button>
+                        <button class="btn btn-outline" style="border-color: var(--accent-indigo); color: var(--accent-indigo);" onclick="openTransferModal()">🔄 Transfer Family</button>
+                        <button class="btn btn-danger" onclick="deleteActiveFamily()">🗑️ Delete Family</button>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 0.5rem;">Family Members & Visiting Guests</h3>
+            <div class="grid-3" id="membersGrid"></div>
+        </div>
+
+        <!-- VIEW 4: MEMBER CLINICAL RECORD -->
+        <div id="memberRecordView" class="view">
+            <button class="btn btn-outline" onclick="showView('familyDetailView')" style="margin-bottom: 1.25rem;">← Back to Family Roster</button>
+
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+                <div>
+                    <div class="card">
+                        <span class="badge badge-member" id="recBadge">Member</span>
+                        <h2 id="recName" style="margin-top: 0.75rem; font-size: 1.35rem;">Name</h2>
+                        <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem;" id="recMeta">DOB: - | Gender: -</p>
+                        
+                        <hr style="margin: 1.25rem 0; border: none; border-top: 1px solid var(--border);">
+                        
+                        <h4 style="margin-bottom: 0.75rem; font-size: 0.9375rem;">Hospital Integrations</h4>
+                        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="sendHospitalReferral()">🏥 Transmit Referral (FHIR API)</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card" style="margin-bottom: 1.5rem;">
+                        <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Input Clinical Information</h3>
+                        <form onsubmit="saveClinicalEntry(event)">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="form-group">
+                                    <label>Body Temp (°C)</label>
+                                    <input type="number" step="0.1" class="form-control" id="vitalsTemp" required placeholder="36.6">
+                                </div>
+                                <div class="form-group">
+                                    <label>Blood Pressure</label>
+                                    <input type="text" class="form-control" id="vitalsBp" required placeholder="120/80">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Symptoms / Observations</label>
+                                <textarea class="form-control" id="vitalsNotes" rows="2" required placeholder="Describe health observations..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Encounter Record</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="font-size: 1.1rem;">Previous Encounters Timeline</h3>
+                        <div class="timeline" id="encountersTimeline"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 5: ADMIN ACCOUNT MANAGEMENT -->
+        <div id="adminUsersView" class="view">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2>Admin Account Management</h2>
+                    <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem;">Manage all registered platform accounts, roles, and administrative rights.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('addUserModal')">+ Add Staff Account</button>
+            </div>
+
+            <div class="card" style="padding: 0; overflow: hidden;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Assigned Families</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL: OTP VERIFICATION -->
+    <div id="otpModal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">🔑 Parental OTP Access Verification</div>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.5;">
+                A 6-digit verification code has been sent to parent email: <strong id="otpTargetEmail" style="color: var(--text-main);"></strong>
+            </p>
+            <div class="form-group">
+                <input type="text" class="form-control" id="otpInput" maxlength="6" placeholder="123456" style="letter-spacing: 0.35rem; text-align: center; font-size: 1.35rem; font-weight: 700;">
+            </div>
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="closeModal('otpModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="verifyOtp()">Verify & Open Record</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTER NEW FAMILY -->
+    <div id="addFamilyModal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">Register New Family Unit</div>
+            <form onsubmit="submitNewFamily(event)">
+                <div class="form-group">
+                    <label>Family Surname / Identifier</label>
+                    <input type="text" class="form-control" id="newFamName" required placeholder="e.g. Smith Family">
+                </div>
+                <div class="form-group">
+                    <label>Parent's Email (For OTP Validation)</label>
+                    <input type="email" class="form-control" id="newFamEmail" required placeholder="parent@domain.org">
+                </div>
+                <div class="form-group">
+                    <label>Assign Primary Health Worker (CHWs Only)</label>
+                    <select class="form-control" id="newFamWorkerSelect" required></select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addFamilyModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register Family</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TRANSFER FAMILY OWNER -->
+    <div id="transferFamilyModal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">🔄 Transfer Family Profile Ownership</div>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem;">Reassign this family unit and all medical records to another Community Health Worker.</p>
+            <form onsubmit="submitTransferFamily(event)">
+                <div class="form-group">
+                    <label>Select Target Health Worker (CHWs Only)</label>
+                    <select class="form-control" id="transferTargetWorker" required></select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('transferFamilyModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD MEMBER / GUEST -->
+    <div id="addMemberModal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header" id="addMemTitle">Add Person to Family</div>
+            <form onsubmit="submitNewMember(event)">
+                <input type="hidden" id="memType">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="memName" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Date of Birth</label>
+                    <input type="date" class="form-control" id="memDob" required>
+                </div>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select class="form-control" id="memGender">
+                        <option>Female</option>
+                        <option>Male</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addMemberModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Person</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADMIN ADD USER ACCOUNT -->
+    <div id="addUserModal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">Add Staff Account</div>
+            <form onsubmit="submitAdminAddUser(event)">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="adminNewName" required placeholder="John Worker">
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" class="form-control" id="adminNewEmail" required placeholder="worker@health.org">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" class="form-control" id="adminNewPass" required placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label>Account Role</label>
+                    <select class="form-control" id="adminNewRole">
+                        <option value="chw">Community Health Worker (CHW)</option>
+                        <option value="admin">System Administrator</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addUserModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FLOATING AI ASSISTANT WIDGET -->
+    <div class="ai-widget">
+        <div class="ai-drawer" id="aiDrawer">
+            <div class="ai-header">
+                <span style="display: flex; align-items: center; gap: 0.5rem;">🤖 CHW Smart Assistant</span>
+                <span style="cursor: pointer; opacity: 0.8;" onclick="toggleAiDrawer()">✕</span>
+            </div>
+            <div class="ai-messages" id="aiMessages">
+                <div class="msg msg-bot">Hello! I can guide you through managing accounts, family reassignments, FHIR hospital referrals, or emergency dispatch. Ask me anything!</div>
+            </div>
+            <div class="ai-input-area">
+                <input type="text" class="form-control" id="aiInput" placeholder="Type a question..." onkeypress="if(event.key==='Enter') sendAiMessage()">
+                <button class="btn btn-primary" onclick="sendAiMessage()">Send</button>
+            </div>
+        </div>
+        <button class="ai-btn" onclick="toggleAiDrawer()" title="AI Assistant">💬</button>
+    </div>
+
+    <script>
+        // APPLICATION STATE STORE
+        let state = {
+            authMode: 'login',
+            currentUser: null,
+            registeredUsers: [
+                { email: "admin@health.org", password: "Admin123!", name: "System Administrator", role: "admin" },
+                { email: "chw.worker@health.org", password: "Password123!", name: "Demo CHW Worker", role: "chw" },
+                { email: "sarah.chw@health.org", password: "Password123!", name: "Sarah Jenkins (CHW)", role: "chw" }
+            ],
+            privacyAccepted: false,
+            pendingFamilyId: null,
+            activeFamilyId: null,
+            activeMemberId: null,
+            families: []
+        };
+
+        function initMockData() {
+            const familySurnames = ["Johnson", "Garcia", "Patel", "Smith", "Williams", "Kim", "Nguyen", "Muller", "Okonkwo", "Silva", "Brown", "Davis", "Martinez", "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin"];
+            
+            state.families = familySurnames.map((name, index) => {
+                const assignedEmail = index % 2 === 0 ? "chw.worker@health.org" : "sarah.chw@health.org";
+                return {
+                    id: index + 1,
+                    name: `${name} Family`,
+                    parentEmail: `${name.toLowerCase()}parent@example.com`,
+                    assignedWorker: assignedEmail,
+                    members: [
+                        { id: (index*10)+1, name: `Parent ${name}`, dob: "1985-04-12", gender: "Female", isGuest: false, encounters: [{ date: "2026-08-01", temp: "36.8", bp: "120/80", notes: "Routine health check. Normal vitals." }] },
+                        { id: (index*10)+2, name: `Child ${name}`, dob: "2018-09-20", gender: "Male", isGuest: false, encounters: [{ date: "2026-08-10", temp: "37.2", bp: "110/70", notes: "Mild seasonal cough." }] }
+                    ]
+                };
+            });
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            
+            if (viewId === 'familiesView') renderFamilies();
+            if (viewId === 'familyDetailView') renderFamilyDetails();
+            if (viewId === 'memberRecordView') renderMemberRecord();
+            if (viewId === 'adminUsersView') renderAdminUsersTable();
+        }
+
+        function switchAuthTab(tab) {
+            state.authMode = tab;
+            document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+            document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+            document.getElementById('signupExtra').style.display = tab === 'signup' ? 'block' : 'none';
+            document.getElementById('authSubmitBtn').innerText = tab === 'signup' ? 'Sign Up' : 'Login to Portal';
+            document.getElementById('authError').style.display = 'none';
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const emailInput = document.getElementById('authEmail').value.trim().toLowerCase();
+            const passwordInput = document.getElementById('authPassword').value;
+            const nameInput = document.getElementById('authName').value.trim();
+            const errorEl = document.getElementById('authError');
+
+            errorEl.style.display = 'none';
+
+            if (state.authMode === 'signup') {
+                if (state.registeredUsers.find(u => u.email === emailInput)) {
+                    errorEl.innerText = "An account with this email address is already registered. Please login.";
+                    errorEl.style.display = 'block';
+                    return;
+                }
+
+                const newAccount = { email: emailInput, password: passwordInput, name: nameInput || "Community Health Worker", role: "chw" };
+                state.registeredUsers.push(newAccount);
+
+                alert(`Account created successfully for ${newAccount.name}!\n\nYour account has been added to the System Administrator management list. You can now log in.`);
+                switchAuthTab('login');
+                document.getElementById('authPassword').value = '';
+
+            } else {
+                const foundUser = state.registeredUsers.find(u => u.email === emailInput);
+
+                if (!foundUser) {
+                    errorEl.innerText = "Login failed: Account not registered.";
+                    errorEl.style.display = 'block';
+                    return;
+                }
+
+                if (foundUser.password !== passwordInput) {
+                    errorEl.innerText = "Login failed: Incorrect password.";
+                    errorEl.style.display = 'block';
+                    return;
+                }
+
+                state.currentUser = foundUser;
+                document.getElementById('headerActions').style.display = 'flex';
+                document.getElementById('adminNavBtn').style.display = foundUser.role === 'admin' ? 'inline-flex' : 'none';
+
+                showView('familiesView');
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            document.getElementById('authPassword').value = '';
+            document.getElementById('headerActions').style.display = 'none';
+            showView('authView');
+        }
+
+        function acceptPrivacy() {
+            state.privacyAccepted = true;
+            document.getElementById('privacyModal').style.display = 'none';
+        }
+
+        function renderFamilies() {
+            document.getElementById('userRoleBanner').innerHTML = `Logged in as: <strong style="color:var(--text-main);">${state.currentUser.name}</strong> <span class="badge ${state.currentUser.role==='admin'?'badge-admin':'badge-chw'}">${state.currentUser.role.toUpperCase()}</span>`;
+            const grid = document.getElementById('familiesGrid');
+            
+            grid.innerHTML = state.families.map(fam => {
+                const worker = state.registeredUsers.find(u => u.email === fam.assignedWorker);
+                const workerName = worker ? worker.name : fam.assignedWorker;
+
+                return `
+                    <div class="card card-clickable" onclick="requestFamilyAccess(${fam.id})">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div class="avatar-circle">${fam.name.charAt(0)}</div>
+                            <span class="badge ${fam.assignedWorker === state.currentUser.email ? 'badge-chw' : 'badge-member'}">
+                                ${fam.assignedWorker === state.currentUser.email ? 'Assigned to You' : 'Community'}
+                            </span>
+                        </div>
+                        <h3 style="margin-top:0.875rem; font-size:1.15rem;">${fam.name}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.8125rem; margin-top:0.25rem;">Parent Email: ${fam.parentEmail}</p>
+                        <p style="color: var(--brand-primary); font-size: 0.75rem; font-weight:600; margin-top: 0.5rem;">Assigned CHW: ${workerName}</p>
+                        <div style="margin-top: 0.875rem; font-size: 0.75rem; font-weight: 700; color: var(--accent-indigo); display:flex; align-items:center; gap:0.25rem;">
+                            👥 ${fam.members.length} Members Registered
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function requestFamilyAccess(familyId) {
+            state.pendingFamilyId = familyId;
+            const fam = state.families.find(f => f.id === familyId);
+            document.getElementById('otpTargetEmail').innerText = fam.parentEmail;
+            document.getElementById('otpInput').value = '';
+            openModal('otpModal');
+        }
+
+        function verifyOtp() {
+            const otp = document.getElementById('otpInput').value.trim();
+            if (otp === '123456' || otp.length === 6) {
+                state.activeFamilyId = state.pendingFamilyId;
+                closeModal('otpModal');
+                showView('familyDetailView');
+            } else {
+                alert('Invalid OTP. Please enter code 123456.');
+            }
+        }
+
+        function renderFamilyDetails() {
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            const worker = state.registeredUsers.find(u => u.email === fam.assignedWorker);
+
+            document.getElementById('familyTitle').innerText = fam.name;
+            document.getElementById('familyParentEmail').innerText = `Parent Email (OTP Verified): ${fam.parentEmail}`;
+            document.getElementById('familyAssignedCHW').innerText = `Assigned CHW Worker: ${worker ? worker.name : fam.assignedWorker}`;
+
+            const grid = document.getElementById('membersGrid');
+            grid.innerHTML = fam.members.map(m => `
+                <div class="card card-clickable" onclick="openMemberRecord(${m.id})">
+                    <span class="badge ${m.isGuest ? 'badge-guest' : 'badge-member'}">${m.isGuest ? 'Guest' : 'Member'}</span>
+                    <h3 style="margin-top: 0.75rem; font-size:1.1rem;">${m.name}</h3>
+                    <p style="color: var(--text-muted); font-size: 0.8125rem; margin-top:0.25rem;">DOB: ${m.dob} | ${m.gender}</p>
+                    <p style="color: var(--brand-primary); font-size: 0.75rem; font-weight:700; margin-top: 0.75rem;">📋 ${m.encounters.length} Encounters Recorded</p>
+                </div>
+            `).join('');
+        }
+
+        function deleteActiveFamily() {
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            if (confirm(`⚠️ ARE YOU SURE?\n\nYou are about to permanently delete the ${fam.name} folder and all associated medical records.`)) {
+                state.families = state.families.filter(f => f.id !== state.activeFamilyId);
+                alert("Family folder successfully deleted.");
+                showView('familiesView');
+            }
+        }
+
+        function openTransferModal() {
+            const select = document.getElementById('transferTargetWorker');
+            const chwOnlyUsers = state.registeredUsers.filter(u => u.role === 'chw');
+            select.innerHTML = chwOnlyUsers.map(u => `<option value="${u.email}">${u.name} (${u.email})</option>`).join('');
+            openModal('transferFamilyModal');
+        }
+
+        function submitTransferFamily(e) {
+            e.preventDefault();
+            const targetEmail = document.getElementById('transferTargetWorker').value;
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            fam.assignedWorker = targetEmail;
+            
+            closeModal('transferFamilyModal');
+            alert(`Family "${fam.name}" successfully reassigned to ${targetEmail}`);
+            renderFamilyDetails();
+        }
+
+        function submitNewFamily(e) {
+            e.preventDefault();
+            const newFam = {
+                id: Date.now(),
+                name: document.getElementById('newFamName').value,
+                parentEmail: document.getElementById('newFamEmail').value,
+                assignedWorker: document.getElementById('newFamWorkerSelect').value,
+                members: []
+            };
+            state.families.unshift(newFam);
+            closeModal('addFamilyModal');
+            renderFamilies();
+        }
+
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = state.registeredUsers.map(u => {
+                const familyCount = state.families.filter(f => f.assignedWorker === u.email).length;
+                const familyDisplay = u.role === 'admin' ? '<em style="color: var(--text-muted);">N/A (Admin)</em>' : `<strong>${familyCount}</strong> Families`;
+
+                return `
+                    <tr>
+                        <td><strong>${u.name}</strong></td>
+                        <td>${u.email}</td>
+                        <td><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-chw'}">${u.role.toUpperCase()}</span></td>
+                        <td>${familyDisplay}</td>
+                        <td>
+                            ${u.email !== state.currentUser.email ? `
+                                <button class="btn btn-outline" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="toggleUserRole('${u.email}')">Change Role</button>
+                                <button class="btn btn-danger" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="deleteUserAccount('${u.email}')">Delete</button>
+                            ` : '<em style="color:var(--text-muted); font-size:0.75rem;">Active Account</em>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleUserRole(email) {
+            const user = state.registeredUsers.find(u => u.email === email);
+            user.role = user.role === 'admin' ? 'chw' : 'admin';
+            renderAdminUsersTable();
+        }
+
+        function deleteUserAccount(email) {
+            if (confirm(`Delete account for ${email}?`)) {
+                state.registeredUsers = state.registeredUsers.filter(u => u.email !== email);
+                renderAdminUsersTable();
+            }
+        }
+
+        function submitAdminAddUser(e) {
+            e.preventDefault();
+            const email = document.getElementById('adminNewEmail').value.trim().toLowerCase();
+            if (state.registeredUsers.find(u => u.email === email)) {
+                alert("An account with this email already exists.");
+                return;
+            }
+
+            state.registeredUsers.push({
+                name: document.getElementById('adminNewName').value,
+                email: email,
+                password: document.getElementById('adminNewPass').value,
+                role: document.getElementById('adminNewRole').value
+            });
+
+            closeModal('addUserModal');
+            renderAdminUsersTable();
+        }
+
+        function openMemberRecord(memberId) {
+            state.activeMemberId = memberId;
+            showView('memberRecordView');
+        }
+
+        function renderMemberRecord() {
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            const mem = fam.members.find(m => m.id === state.activeMemberId);
+
+            document.getElementById('recName').innerText = mem.name;
+            document.getElementById('recMeta').innerText = `DOB: ${mem.dob} | Gender: ${mem.gender}`;
+            document.getElementById('recBadge').className = `badge ${mem.isGuest ? 'badge-guest' : 'badge-member'}`;
+            document.getElementById('recBadge').innerText = mem.isGuest ? 'Guest' : 'Family Member';
+
+            renderTimeline(mem);
+        }
+
+        function renderTimeline(mem) {
+            const container = document.getElementById('encountersTimeline');
+            if (mem.encounters.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-muted); font-size: 0.875rem;">No clinical encounters recorded yet.</p>';
+                return;
+            }
+
+            container.innerHTML = mem.encounters.slice().reverse().map(enc => `
+                <div class="timeline-item">
+                    <div class="timeline-date">${enc.date}</div>
+                    <strong>Vitals:</strong> ${enc.temp}°C | BP: ${enc.bp}<br>
+                    <span style="font-size:0.875rem; color: var(--text-main); margin-top:0.25rem; display:block;">${enc.notes}</span>
+                </div>
+            `).join('');
+        }
+
+        function saveClinicalEntry(e) {
+            e.preventDefault();
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            const mem = fam.members.find(m => m.id === state.activeMemberId);
+
+            mem.encounters.push({
+                date: new Date().toISOString().split('T')[0],
+                temp: document.getElementById('vitalsTemp').value,
+                bp: document.getElementById('vitalsBp').value,
+                notes: document.getElementById('vitalsNotes').value
+            });
+
+            renderTimeline(mem);
+            e.target.reset();
+        }
+
+        function openAddMemberModal(type) {
+            document.getElementById('memType').value = type;
+            document.getElementById('addMemTitle').innerText = `Add New ${type}`;
+            openModal('addMemberModal');
+        }
+
+        function submitNewMember(e) {
+            e.preventDefault();
+            const type = document.getElementById('memType').value;
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            
+            fam.members.push({
+                id: Date.now(),
+                name: document.getElementById('memName').value,
+                dob: document.getElementById('memDob').value,
+                gender: document.getElementById('memGender').value,
+                isGuest: type === 'Guest',
+                encounters: []
+            });
+
+            closeModal('addMemberModal');
+            renderFamilyDetails();
+        }
+
+        function triggerEmergencyCall() { alert("🚨 CONNECTING TO EMERGENCY DISPATCH...\nTransmitting patient GPS coordinates to emergency services."); }
+
+        function sendHospitalReferral() {
+            const fam = state.families.find(f => f.id === state.activeFamilyId);
+            const mem = fam.members.find(m => m.id === state.activeMemberId);
+            alert(`🏥 HL7 FHIR Referral Transmitted!\n\nPatient: ${mem.name}\nFamily: ${fam.name}\nTarget Hospital: Regional Central Emergency Unit`);
+        }
+
+        function toggleAiDrawer() { document.getElementById('aiDrawer').classList.toggle('open'); }
+
+        function sendAiMessage() {
+            const input = document.getElementById('aiInput');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const msgContainer = document.getElementById('aiMessages');
+            msgContainer.innerHTML += `<div class="msg msg-user">${query}</div>`;
+            input.value = '';
+
+            setTimeout(() => {
+                let reply = "I can assist with admin tasks, family reassignments, or FHIR hospital referrals.";
+                const q = query.toLowerCase();
+                if (q.includes('transfer') || q.includes('reassign')) reply = "To transfer a family, open the family page and click '🔄 Transfer Family', then pick the target health worker.";
+                else if (q.includes('delete')) reply = "Admins can delete family files using the red '🗑️ Delete Family' button inside any family view.";
+                else if (q.includes('admin')) reply = "Admins can manage user roles and add new staff via the '⚙️ Account Management' tab in the top header.";
+
+                msgContainer.innerHTML += `<div class="msg msg-bot">${reply}</div>`;
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+            }, 600);
+        }
+
+        function openModal(id) {
+            if (id === 'addFamilyModal') {
+                const select = document.getElementById('newFamWorkerSelect');
+                const chwOnlyUsers = state.registeredUsers.filter(u => u.role === 'chw');
+                select.innerHTML = chwOnlyUsers.map(u => `<option value="${u.email}">${u.name} (${u.email})</option>`).join('');
+            }
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        window.onload = () => { initMockData(); };
+    </script>
+</body>
+</html>
