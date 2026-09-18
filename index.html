@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Portal</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --text:#141824; --muted:#6b7280; --border:#e4e7ee;
+    --primary:#4f46e5; --primary-h:#4338ca; --ok:#10b981; --bad:#ef4444; --warn:#f59e0b;
+    --radius:14px; --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;}
+  h1{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
+  h2{font-size:19px;letter-spacing:-.01em;margin:0 0 12px}
+  h3{font-size:16px;margin:0 0 4px}
+  p{margin:0 0 10px}
+  a{color:var(--primary);text-decoration:none}
+  code{background:#eef0f6;padding:2px 6px;border-radius:6px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .hint{color:var(--muted);font-size:13px;margin-top:8px}
+  .error{color:var(--bad);font-size:13.5px;min-height:20px;margin:8px 0 0}
+  .page{min-height:100vh;display:flex;flex-direction:column}
+  .site-header{background:#fff;border-bottom:1px solid var(--border);padding:12px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20;}
+  .brand{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .container{max-width:980px;margin:0 auto;padding:26px 20px 70px;width:100%}
+  .container.narrow{max-width:680px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
+    box-shadow:var(--shadow);margin-bottom:18px}
+  .card.empty{text-align:center;color:var(--muted);padding:40px 22px}
+  .card.plain{box-shadow:none}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row-between{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  label{display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:12px}
+  input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{
+    display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--border);
+    border-radius:10px;font:inherit;font-size:14.5px;background:#fff;color:var(--text);transition:border-color .15s,box-shadow .15s;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.13)}
+  textarea{resize:vertical;min-height:60px}
+  .check{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;margin-bottom:8px}
+  .check input{width:auto;margin:0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:10px 16px;border-radius:10px;border:1px solid transparent;font:inherit;
+    font-size:14.5px;font-weight:600;cursor:pointer;background:#eef0f6;color:var(--text);
+    transition:all .15s;white-space:nowrap;}
+  .btn:hover{filter:brightness(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-h);filter:none}
+  .btn.ghost{background:#fff;border-color:var(--border)}
+  .btn.ghost:hover{background:#f7f8fc;filter:none}
+  .btn.danger{background:#fef2f2;color:var(--bad);border-color:#fecaca}
+  .btn.danger:hover{background:#fee2e2;filter:none}
+  .btn.small{padding:7px 12px;font-size:13px;border-radius:8px}
+  .btn.block{width:100%}
+  .quiz-card{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .quiz-card .meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:.01em}
+  .pill.ok{background:#d1fae5;color:#065f46}
+  .pill.mid{background:#fef3c7;color:#92400e}
+  .pill.bad{background:#fee2e2;color:#991b1b}
+  .pill.neutral{background:#eef0f6;color:#4b5563}
+  .progress{height:7px;background:#e4e7ee;border-radius:20px;overflow:hidden;margin:6px 0 8px}
+  .progress-bar{height:100%;background:var(--primary);border-radius:20px;transition:width .3s}
+  .q-text{font-size:19px;line-height:1.45;margin:6px 0 18px;font-weight:600}
+  .options{display:flex;flex-direction:column;gap:9px}
+  .option{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1.5px solid var(--border);
+    border-radius:11px;cursor:pointer;transition:all .13s;font-weight:500;margin:0;font-size:14.5px;}
+  .option:hover{border-color:#c7cbd8;background:#fafbff}
+  .option.selected{border-color:var(--primary);background:#eef0ff}
+  .option .letter{flex:0 0 26px;height:26px;display:flex;align-items:center;justify-content:center;
+    border-radius:7px;background:#eef0f6;font-size:13px;font-weight:700;color:#4b5563;}
+  .option.selected .letter{background:var(--primary);color:#fff}
+  .option input{display:none}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:14.5px;color:#374151}
+  .timer.danger{color:var(--bad)}
+  .score-hero{text-align:center;padding:14px 0 20px}
+  .score-num{font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .score-ring{font-size:48px;margin-bottom:6px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:18px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:center}
+  .stat-num{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+  .bar{height:9px;background:#e4e7ee;border-radius:20px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;border-radius:20px;transition:width .4s}
+  .topic-row{margin-bottom:14px}
+  .review-item{border-left:3px solid var(--ok);padding:10px 0 10px 14px;margin-bottom:10px}
+  .review-item.wrong{border-color:var(--bad)}
+  .review-item .q{font-weight:600;margin-bottom:4px}
+  .review-item .a{font-size:13.5px;color:var(--muted)}
+  .review-item .a strong{color:var(--ok)}
+  .review-item.wrong .a strong{color:var(--bad)}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;overflow-x:auto}
+  .tab{background:none;border:none;padding:11px 16px;font:inherit;font-size:14.5px;font-weight:600;
+    color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+    padding:10px 12px;border-bottom:1px solid var(--border);font-weight:700}
+  .tbl td{padding:12px;border-bottom:1px solid #f1f2f7;vertical-align:middle}
+  .tbl tbody tr:not(.detail-row):hover{background:#fafbff;cursor:pointer}
+  .table-card{padding:6px 0;overflow:hidden}
+  .detail-row td{background:#fafbff;padding:14px 12px 18px}
+  .detail-item{padding:7px 0;border-bottom:1px dashed #e4e7ee;font-size:13.5px}
+  .detail-item:last-child{border-bottom:none}
+  .bulk-box{background:#f8f9fc}
+  .bulk-box textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;line-height:1.6;min-height:180px;}
+  .preview-item{border-left:3px solid var(--ok);padding:8px 0 8px 12px;margin-bottom:10px;font-size:13.5px}
+  .preview-item .pq{font-weight:700;margin-bottom:4px}
+  .preview-item .po{padding:2px 0;color:#4b5563}
+  .preview-item .po.correct{color:#065f46;font-weight:700}
+  .preview-item .po.correct::after{content:' ✓ correct';font-size:11px;background:#d1fae5;padding:1px 6px;border-radius:8px;margin-left:6px}
+  .qrow{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;background:#fcfcff}
+  .qrow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  @media(max-width:620px){.opts{grid-template-columns:1fr}}
+  .opt{display:flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:9px;
+    padding:7px 10px;background:#fff;margin:0;font-weight:500;cursor:pointer;transition:.13s}
+  .opt:has(input:checked){border-color:var(--ok);background:#f0fdf9}
+  .opt input[type=radio]{width:auto;margin:0;accent-color:var(--ok);cursor:pointer}
+  .opt .letter{font-size:11px;font-weight:800;color:var(--muted);flex:0 0 12px}
+  .opt-text{border:none!important;background:transparent!important;padding:4px!important;margin:0!important;
+    box-shadow:none!important;font-size:14px!important}
+  .opt-text:focus{box-shadow:none!important}
+  .code{background:#1a1d29;color:#e5e7eb;padding:16px;border-radius:11px;overflow-x:auto;
+    font-size:12.5px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .code .hl{color:#fde68a;font-weight:700}
+  @media(max-width:600px){.container{padding:18px 14px 60px}.card{padding:17px}.score-num{font-size:44px}.site-header{padding:10px 14px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   Quiz Portal — Netlify-ready frontend
+   ============================================================ */
+const API_BASE = '';
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const letter = (i) => String.fromCharCode(65 + i);
+const app = $('#app');
+
+let TOKEN = localStorage.getItem('qz_admin_token') || '';
+let QUIZZES_CACHE = [];
+let SUBMISSIONS_CACHE = [];
+let CUR_QUIZ = null;
+let run = null;
+let timerId = null;
+
+/* ---------- api helper ---------- */
+async function api(path, opts = {}) {
+  const res = await fetch(API_BASE + path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(TOKEN ? { 'x-admin-token': TOKEN } : {}),
+      ...(opts.headers || {})
+    }
+  });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok) {
+    if (res.status === 401 && path.startsWith('/api/admin')) {
+      TOKEN = ''; localStorage.removeItem('qz_admin_token');
+    }
+    throw new Error(data.error || 'Request failed');
+  }
+  return data;
+}
+
+/* ---------- storage helpers ---------- */
+function getStudent() {
+  try { return Object.assign({ name:'', email:'' }, JSON.parse(localStorage.getItem('qz_student') || '{}')); }
+  catch { return { name:'', email:'' }; }
+}
+function setStudent(s) { localStorage.setItem('qz_student', JSON.stringify(s)); }
+
+/* ---------- formatting ---------- */
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }) +
+         ' · ' + d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function download(text, filename, mime) {
+  const blob = new Blob([text], { type: mime + ';charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function shareLink(quizId) {
+  return location.origin + location.pathname + location.search + '#/quiz/' + quizId;
+}
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+window.addEventListener('hashchange', render);
+
+function render() {
+  clearInterval(timerId); timerId = null;
+  const path = (location.hash.replace(/^#/, '') || '/');
+  const parts = path.split('/').filter(Boolean);
+  window.scrollTo(0, 0);
+  if (parts[0] === 'quiz'   && parts[1]) return renderQuiz(parts[1]);
+  if (parts[0] === 'result' && parts[1]) return renderResult(parts[1]);
+  if (parts[0] === 'admin')              return renderAdmin();
+  return renderHome();
+}
+
+/* ============================================================
+   STUDENT — HOME
+   ============================================================ */
+async function renderHome() {
+  clearInterval(timerId); timerId = null;
+  run = null;
+  sessionStorage.removeItem('qz_run');
+
+  const student = getStudent();
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">📝 Quiz Portal</div>
+      <a class="btn ghost small" href="#/admin">Admin</a>
+    </header>
+    <div class="container">
+      <section class="card">
+        <h1>Welcome 👋</h1>
+        <p class="muted">Fill in your details once — they'll be saved on this device and attached to every quiz you take.</p>
+        <div class="grid2" style="margin-top:16px">
+          <label>Full name *<input type="text" id="s-name" value="${esc(student.name)}" placeholder="e.g. Jane Doe" autocomplete="name"></label>
+          <label>Email<input type="email" id="s-email" value="${esc(student.email)}" placeholder="jane@example.com" autocomplete="email"></label>
+        </div>
+        <p class="hint" id="s-hint"></p>
+      </section>
+      <h2>Available quizzes</h2>
+      <div id="quizList"><div class="card empty">Loading…</div></div>
+      <div id="prevArea"></div>
+    </div>
+  </div>`;
+
+  const sync = () => {
+    const s = { name: $('#s-name').value.trim(), email: $('#s-email').value.trim() };
+    setStudent(s);
+    const hint = $('#s-hint');
+    hint.textContent = s.name ? '✓ Saved — you can start a quiz.' : 'Enter your name to unlock the quizzes.';
+    hint.style.color = s.name ? 'var(--ok)' : 'var(--muted)';
+    renderMyAttempts();
+  };
+  ['s-name', 's-email'].forEach(id => $('#' + id).addEventListener('input', sync));
+  sync();
+
+  try {
+    const { quizzes } = await api('/api/quizzes');
+    renderQuizList(quizzes);
+  } catch (e) {
+    $('#quizList').innerHTML = `<div class="card empty">Could not load quizzes.<br><span class="small">${esc(e.message)}</span></div>`;
+  }
+
+  await renderMyAttempts();
+
+  function renderQuizList(quizzes) {
+    if (!quizzes.length) {
+      $('#quizList').innerHTML = `<div class="card empty">No quizzes are open right now.<br><span class="small">Your teacher will publish one soon — check back later.</span></div>`;
+      return;
+    }
+    $('#quizList').innerHTML = quizzes.map(q => `
+      <div class="card quiz-card">
+        <div style="flex:1;min-width:220px">
+          <h3>${esc(q.title)}</h3>
+          ${q.description ? `<p class="muted small" style="margin:2px 0 0">${esc(q.description)}</p>` : ''}
+          <div class="meta">
+            <span class="muted small">📋 ${q.questionCount} question${q.questionCount === 1 ? '' : 's'}</span>
+            <span class="muted small">⏱ ${q.timeLimitMinutes ? q.timeLimitMinutes + ' min' : 'No time limit'}</span>
+          </div>
+        </div>
+        <button class="btn primary" data-start="${esc(q.id)}">Start quiz →</button>
+      </div>`).join('');
+
+    $$('[data-start]').forEach(btn => {
+      btn.onclick = () => {
+        const s = getStudent();
+        if (!s.name) { alert('Please enter your full name before starting a quiz.'); $('#s-name').focus(); return; }
+        go('/quiz/' + btn.dataset.start);
+      };
+    });
+  }
+
+  async function renderMyAttempts() {
+    const s = getStudent();
+    const area = $('#prevArea');
+    if (!area) return;
+    if (!s.name) { area.innerHTML = ''; return; }
+    try {
+      const { submissions } = await api('/api/my-submissions?name=' + encodeURIComponent(s.name) + '&email=' + encodeURIComponent(s.email || ''));
+      if (!submissions.length) { area.innerHTML = ''; return; }
+      area.innerHTML = `
+        <h2 style="margin-top:34px">Your previous attempts</h2>
+        ${submissions.map(sub => `
+          <div class="card quiz-card">
+            <div>
+              <h3>${esc(sub.quizTitle)}</h3>
+              <p class="muted small" style="margin:2px 0 0">${fmtDate(sub.submittedAt)} · ${fmtTime(sub.timeTakenSeconds)} taken</p>
+            </div>
+            <div class="row">
+              <span class="pill ${sub.percent >= 70 ? 'ok' : sub.percent >= 40 ? 'mid' : 'bad'}">${sub.percent}%</span>
+              <span class="muted small">${sub.score}/${sub.total}</span>
+              <a class="btn ghost small" href="#/result/${esc(sub.id)}">See feedback</a>
+            </div>
+          </div>`).join('')}`;
+    } catch { area.innerHTML = ''; }
+  }
+}
+
+/* ============================================================
+   STUDENT — QUIZ RUNNER
+   ============================================================ */
+async function renderQuiz(quizId) {
+  const student = getStudent();
+  if (!student.name) { go('/'); return; }
+
+  let quiz;
+  try { quiz = (await api('/api/quiz/' + quizId)).quiz; }
+  catch (e) { alert(e.message); go('/'); return; }
+  CUR_QUIZ = quiz;
+
+  if (!run || run.quizId !== quizId) {
+    const restored = restoreRun(quizId);
+    if (restored) run = restored;
+    else {
+      const order = quiz.shuffleQuestions !== false
+        ? shuffle(quiz.questions.map((_, i) => i))
+        : quiz.questions.map((_, i) => i);
+      const optionOrders = {};
+      quiz.questions.forEach((q, qi) => {
+        const idxs = q.options.map((_, oi) => oi);
+        optionOrders[qi] = quiz.shuffleOptions !== false ? shuffle([...idxs]) : idxs;
+      });
+      run = {
+        quizId,
+        order,
+        optionOrders,
+        answers: {},
+        index: 0,
+        startedAt: Date.now(),
+        deadline: quiz.timeLimitMinutes > 0 ? Date.now() + quiz.timeLimitMinutes * 60000 : null
+      };
+      saveRun();
+    }
+  }
+  paintQuizRunner();
+  if (run.deadline) startTimer();
+}
+
+function paintQuizRunner() {
+  const quiz = CUR_QUIZ;
+  const qi = run.order[run.index];
+  const q = quiz.questions[qi];
+  const optOrder = run.optionOrders[qi] || q.options.map((_, i) => i);
+  const total = run.order.length;
+  const student = getStudent();
+  const answeredCount = run.order.reduce((a, idx) =>
+    a + (run.answers[quiz.questions[idx].id] != null ? 1 : 0), 0);
+  const chosen = run.answers[q.id];
+  const chosenDisplayed = chosen == null ? -1 : optOrder.indexOf(chosen);
+
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand" style="font-size:14px">${esc(quiz.title)}</div>
+      <div class="row">
+        <span class="muted small">${esc(student.name)}</span>
+        ${run.deadline ? `<span class="timer" id="timer">—</span>` : ''}
+      </div>
+    </header>
+    <div class="container narrow">
+      <div class="progress"><div class="progress-bar" style="width:${((run.index + 1) / total) * 100}%"></div></div>
+      <div class="row-between" style="margin-bottom:16px">
+        <span class="muted small">Question ${run.index + 1} of ${total}</span>
+        <span class="muted small" id="answeredCount">${answeredCount}/${total} answered</span>
+      </div>
+      <div class="card">
+        <div class="q-text">${esc(q.text)}</div>
+        <div class="options" id="options">
+          ${optOrder.map((origIdx, di) => `
+            <label class="option ${chosenDisplayed === di ? 'selected' : ''}" data-opt="${di}">
+              <input type="radio" name="ans" value="${di}" ${chosenDisplayed === di ? 'checked' : ''}>
+              <span class="letter">${letter(di)}</span>
+              <span>${esc(q.options[origIdx])}</span>
+            </label>`).join('')}
+        </div>
+      </div>
+      <div class="row-between">
+        <button class="btn ghost" id="prev" ${run.index === 0 ? 'disabled' : ''}>← Previous</button>
+        <div class="row">
+          ${run.index === total - 1
+            ? `<button class="btn primary" id="submit">Submit quiz ✓</button>`
+            : `<button class="btn primary" id="next">Next →</button>`}
+        </div>
+      </div>
+      <p class="hint" style="text-align:center;margin-top:20px">
+        ${answeredCount < total
+          ? `You still have ${total - answeredCount} unanswered question${total - answeredCount === 1 ? '' : 's'}.`
+          : 'All questions answered — you can submit.'}
+      </p>
+    </div>
+  </div>`;
+
+  $$('#options .option').forEach(el => {
+    el.onclick = (e) => {
+      e.preventDefault();
+      const di = Number(el.dataset.opt);
+      run.answers[q.id] = optOrder[di];
+      saveRun();
+      $$('#options .option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      el.querySelector('input').checked = true;
+      const answeredNow = run.order.reduce((a, idx) =>
+        a + (run.answers[CUR_QUIZ.questions[idx].id] != null ? 1 : 0), 0);
+      const cnt = $('#answeredCount');
+      if (cnt) cnt.textContent = `${answeredNow}/${total} answered`;
+    };
+  });
+
+  const prev = $('#prev');
+  if (prev) prev.onclick = () => { run.index--; saveRun(); paintQuizRunner(); };
+
+  const next = $('#next');
+  if (next) next.onclick = () => {
+    if (run.answers[q.id] == null && !confirm("You haven't answered this question. Continue anyway?")) return;
+    run.index++; saveRun(); paintQuizRunner();
+  };
+
+  const sub = $('#submit');
+  if (sub) sub.onclick = async () => {
+    const blanks = run.order.length - run.order.reduce((a, idx) =>
+      a + (run.answers[CUR_QUIZ.questions[idx].id] != null ? 1 : 0), 0);
+    if (blanks > 0 && !confirm(`You have ${blanks} unanswered question${blanks === 1 ? '' : 's'}. Submit anyway?`)) return;
+    await submitQuiz();
+  };
+}
+
+function saveRun() { if (run) sessionStorage.setItem('qz_run', JSON.stringify(run)); }
+function restoreRun(quizId) {
+  try {
+    const r = JSON.parse(sessionStorage.getItem('qz_run') || 'null');
+    if (r && r.quizId === quizId) return r;
+  } catch {}
+  return null;
+}
+function clearRun() { sessionStorage.removeItem('qz_run'); run = null; }
+
+function startTimer() {
+  clearInterval(timerId);
+  const tick = () => {
+    const el = $('#timer');
+    if (!el || !run || !run.deadline) { clearInterval(timerId); return; }
+    const secs = Math.round((run.deadline - Date.now()) / 1000);
+    el.textContent = '⏱ ' + fmtTime(secs);
+    el.classList.toggle('danger', secs <= 60);
+    if (secs <= 0) {
+      clearInterval(timerId);
+      alert('Time is up! Your quiz will be submitted automatically.');
+      submitQuiz();
+    }
+  };
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+async function submitQuiz() {
+  clearInterval(timerId); timerId = null;
+  const student = getStudent();
+  const payload = {
+    quizId: run.quizId,
+    studentName: student.name,
+    studentEmail: student.email,
+    answers: run.answers,
+    timeTakenSeconds: Math.round((Date.now() - run.startedAt) / 1000)
+  };
+  try {
+    const { submission } = await api('/api/submit', { method: 'POST', body: JSON.stringify(payload) });
+    clearRun();
+    go('/result/' + submission.id);
+  } catch (e) {
+    alert('Could not submit: ' + e.message + '\nYour answers are saved — click Submit to retry.');
+  }
+}
+
+/* ============================================================
+   STUDENT — RESULT
+   ============================================================ */
+async function renderResult(subId) {
+  clearInterval(timerId); timerId = null;
+  let submission, quiz;
+  try {
+    const d = await api('/api/result/' + subId);
+    submission = d.submission; quiz = d.quiz;
+  } catch (e) { go('/'); return; }
+
+  const topics = {};
+  submission.details.forEach(d => {
+    const t = d.topic || 'General';
+    topics[t] = topics[t] || { correct: 0, total: 0 };
+    topics[t].total++;
+    if (d.correct) topics[t].correct++;
+  });
+  const topicList = Object.entries(topics)
+    .map(([name, v]) => ({ name, ...v, pct: Math.round((v.correct / v.total) * 100) }))
+    .sort((a, b) => a.pct - b.pct);
+  const weakest = topicList.filter(t => t.pct < 70);
+
+  let ring, verdict, advice;
+  const p = submission.percent;
+  if (p >= 90)      { ring = '🏆'; verdict = 'Outstanding!';     advice = 'You have a strong grasp of this material. Keep it up — try harder questions next.'; }
+  else if (p >= 75) { ring = '🎉'; verdict = 'Great work!';      advice = 'Solid understanding. A quick review of the weak spots below will push you to the top.'; }
+  else if (p >= 60) { ring = '👍'; verdict = 'Good effort.';     advice = 'You are on the right track. Focus on the weaker topics below and retry.'; }
+  else if (p >= 40) { ring = '📚'; verdict = 'Keep practising.'; advice = 'Several topics need revision. Read the explanations below carefully, then try again.'; }
+  else              { ring = '💪'; verdict = 'Needs revision.';  advice = "Don't worry — go through each explanation below, review the topic, and retake the quiz."; }
+
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">📊 Your result</div>
+      <a class="btn ghost small" href="#/">← Home</a>
+    </header>
+    <div class="container narrow">
+      <div class="card">
+        <div class="score-hero">
+          <div class="score-ring">${ring}</div>
+          <div class="score-num" style="color:${p >= 70 ? 'var(--ok)' : p >= 40 ? 'var(--warn)' : 'var(--bad)'}">${p}%</div>
+          <p class="muted" style="margin-top:6px">${esc(verdict)}</p>
+          <p class="small muted">${esc(submission.studentName)} · ${esc(submission.quizTitle)}</p>
+        </div>
+        <div class="stats" style="margin-bottom:0">
+          <div class="stat"><span class="stat-num">${submission.score}/${submission.total}</span><span class="muted small">Correct</span></div>
+          <div class="stat"><span class="stat-num">${fmtTime(submission.timeTakenSeconds)}</span><span class="muted small">Time taken</span></div>
+          <div class="stat"><span class="stat-num">${Object.keys(topics).length}</span><span class="muted small">Topics</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>What to improve next time</h2>
+        <p class="muted small">${esc(advice)}</p>
+        ${weakest.length ? `
+          <div style="margin-top:16px">
+            <p style="font-weight:700;font-size:14px;margin-bottom:10px">🎯 Focus your revision on:</p>
+            ${weakest.map(t => `
+              <div class="topic-row">
+                <div class="row-between" style="margin-bottom:2px">
+                  <span style="font-weight:600;font-size:14px">${esc(t.name)}</span>
+                  <span class="muted small">${t.correct}/${t.total} · ${t.pct}%</span>
+                </div>
+                <div class="bar"><div style="width:${t.pct}%;background:${t.pct >= 70 ? 'var(--ok)' : t.pct >= 40 ? 'var(--warn)' : 'var(--bad)'}"></div></div>
+              </div>`).join('')}
+          </div>` : `
+          <div style="margin-top:14px;padding:14px;background:#f0fdf9;border-radius:11px;border:1px solid #a7f3d0">
+            <strong style="color:#065f46">✓ No weak areas detected</strong>
+            <p class="small" style="margin:4px 0 0;color:#047857">You scored 70% or higher in every topic. Excellent consistency!</p>
+          </div>`}
+        ${topicList.length > 1 ? `
+          <div style="margin-top:22px">
+            <p style="font-weight:700;font-size:14px;margin-bottom:10px">All topics</p>
+            ${topicList.map(t => `
+              <div class="topic-row">
+                <div class="row-between" style="margin-bottom:2px">
+                  <span style="font-size:14px">${esc(t.name)}</span>
+                  <span class="muted small">${t.pct}%</span>
+                </div>
+                <div class="bar"><div style="width:${t.pct}%;background:${t.pct >= 70 ? 'var(--ok)' : t.pct >= 40 ? 'var(--warn)' : 'var(--bad)'}"></div></div>
+              </div>`).join('')}
+          </div>` : ''}
+      </div>
+
+      <div class="card">
+        <h2>Full review</h2>
+        ${quiz ? submission.details.map((d, i) => {
+          const q = quiz.questions.find(x => x.id === d.questionId);
+          if (!q) return '';
+          const your = d.chosenIndex == null ? '<em>Not answered</em>' : esc(q.options[d.chosenIndex] ?? '—');
+          const right = esc(q.options[q.correctIndex] ?? '—');
+          return `
+            <div class="review-item ${d.correct ? '' : 'wrong'}">
+              <div class="q">${d.correct ? '✓' : '✗'} ${i + 1}. ${esc(q.text)}</div>
+              <div class="a">
+                Your answer: ${your}
+                ${d.correct ? '' : `<br>Correct answer: <strong>${right}</strong>`}
+                ${q.explanation ? `<br><span style="color:#374151">💡 ${esc(q.explanation)}</span>` : ''}
+              </div>
+            </div>`;
+        }).join('') : '<p class="muted small">The original quiz was removed, so a detailed review is unavailable.</p>'}
+      </div>
+
+      <div class="row" style="justify-content:center;margin-bottom:40px">
+        <a class="btn ghost" href="#/">← Back to quizzes</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   BULK PASTE PARSER
+   ============================================================ */
+function stripCorrectMarker(s) {
+  let text = String(s).trim();
+  let isCorrect = false;
+  const check = (re, fn) => { if (!isCorrect && re.test(text)) { isCorrect = true; text = fn(text); } };
+  check(/^\*\*[\s\S]+\*\*$/, t => t.replace(/^\*\*|\*\*$/g, '').trim());
+  check(/^\*[^*]+\*$/,       t => t.replace(/^\*|\*$/g, '').trim());
+  check(/^\[\s*[xX✓✔]\s*\]/, t => t.replace(/^\[\s*[xX✓✔]\s*\]\s*/, '').trim());
+  check(/^(?:\*\s*|->\s*|=>\s*|→\s*)/, t => t.replace(/^(?:\*\s*|->\s*|=>\s*|→\s*)/, '').trim());
+  check(/\s*\*$/,            t => t.replace(/\s*\*$/, '').trim());
+  check(/^[✓✔]\s*/,          t => t.replace(/^[✓✔]\s*/, '').trim());
+  check(/[✓✔]\s*$/,          t => t.replace(/[✓✔]\s*$/, '').trim());
+  check(/\s*\((?:correct|answer|right|✓|✔)\)\s*$/i, t => t.replace(/\s*\((?:correct|answer|right|✓|✔)\)\s*$/i, '').trim());
+  text = text.replace(/^\[\s*\]\s*/, '').trim();
+  return { text, isCorrect };
+}
+
+function parseBulkQuestions(raw) {
+  if (!raw || !raw.trim()) return [];
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const questions = [];
+  let current = null, collecting = null;
+
+  const pushCurrent = () => {
+    if (current && current.text && current.options.filter(Boolean).length >= 2) questions.push(current);
+    current = null;
+  };
+  const startNew = (qText) => { pushCurrent(); current = { text: qText, topic:'', options:[], correctIndex:-1, explanation:'' }; collecting = null; };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) { collecting = null; continue; }
+    let m;
+    if ((m = trimmed.match(/^(?:Topic|Subject|Category)\s*[:=]\s*(.*)$/i))) {
+      if (current) { current.topic = m[1].trim(); collecting = m[1].trim() ? null : 'topic'; }
+      continue;
+    }
+    if ((m = trimmed.match(/^(?:Explanation|Reason|Why|Note)\s*[:=]\s*(.*)$/i))) {
+      if (current) { current.explanation = m[1].trim(); collecting = m[1].trim() ? null : 'explanation'; }
+      continue;
+    }
+    if ((m = trimmed.match(/^(?:Answer|Correct(?:\s*answer)?)\s*[:=]\s*\(?([A-Fa-f1-6])\)?\.?\s*$/i))) {
+      if (current) {
+        const ch = m[1].toUpperCase();
+        let idx = 'ABCDEF'.indexOf(ch);
+        if (idx < 0) idx = Number(ch) - 1;
+        if (idx >= 0) current.correctIndex = idx;
+      }
+      continue;
+    }
+    const isOptionLine = /^\(?[A-Fa-f][\).\:\-]\s*\S/.test(trimmed);
+    const isNumberLine = /^(?:Q\s*)?\d+[\).\:\-]\s*\S/i.test(trimmed);
+    if (collecting && !isOptionLine && !isNumberLine) {
+      if (collecting === 'topic') current.topic += ' ' + trimmed;
+      else current.explanation += ' ' + trimmed;
+      continue;
+    }
+    collecting = null;
+    if (current && (m = trimmed.match(/^\(?([A-Fa-f])[\).\:\-]\s*(.+)$/))) {
+      const li = 'ABCDEF'.indexOf(m[1].toUpperCase());
+      if (li >= 0) {
+        const { text: optText, isCorrect } = stripCorrectMarker(m[2]);
+        current.options[li] = optText;
+        if (isCorrect) current.correctIndex = li;
+        continue;
+      }
+    }
+    if ((m = trimmed.match(/^(?:Q\s*)?\d+[\).\:\-]\s*(.+)$/i))) { startNew(m[1].trim()); continue; }
+    if (!current) startNew(trimmed);
+    else if (current.options.filter(Boolean).length > 0) startNew(trimmed);
+    else current.text += ' ' + trimmed;
+  }
+  pushCurrent();
+
+  return questions.map(q => {
+    const opts = q.options.filter(o => o !== undefined);
+    return {
+      id: uid(),
+      text: q.text.trim(),
+      topic: q.topic.trim() || 'General',
+      options: opts,
+      correctIndex: q.correctIndex,
+      explanation: q.explanation.trim()
+    };
+  });
+}
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+let adminTab = 'quizzes';
+let editingQuizId = null;
+let editorDraft = null;
+let resultsFilter = 'all';
+
+function isAdmin() { return !!TOKEN; }
+
+function renderAdmin() {
+  if (!isAdmin()) return renderAdminLogin();
+  if (editingQuizId !== null) return renderQuizEditor(editingQuizId);
+
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">🔐 Admin Panel</div>
+      <div class="row">
+        <a class="btn ghost small" href="#/">Student view</a>
+        <button class="btn ghost small" id="logout">Log out</button>
+      </div>
+    </header>
+    <div class="container">
+      <div class="tabs">
+        <button class="tab ${adminTab === 'quizzes'  ? 'active' : ''}" data-tab="quizzes">Quizzes</button>
+        <button class="tab ${adminTab === 'results'  ? 'active' : ''}" data-tab="results">Results</button>
+        <button class="tab ${adminTab === 'settings' ? 'active' : ''}" data-tab="settings">Settings</button>
+      </div>
+      <div id="tabContent"><div class="card empty">Loading…</div></div>
+    </div>
+  </div>`;
+
+  $('#logout').onclick = () => { TOKEN = ''; localStorage.removeItem('qz_admin_token'); go('/'); };
+  $$('.tab').forEach(t => t.onclick = () => { adminTab = t.dataset.tab; renderAdmin(); });
+
+  if (adminTab === 'quizzes')       renderAdminQuizzes();
+  else if (adminTab === 'results')  renderAdminResults();
+  else                              renderAdminSettings();
+}
+
+function renderAdminLogin(err) {
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">🔐 Admin</div>
+      <a class="btn ghost small" href="#/">← Student view</a>
+    </header>
+    <div class="container narrow">
+      <div class="card" style="margin-top:34px">
+        <h1>Admin login</h1>
+        <p class="muted">Enter your admin password to manage quizzes and view student results.</p>
+        <form id="loginForm" autocomplete="off">
+          <label>Password<input type="password" id="pw" required autofocus placeholder="Enter admin password"></label>
+          <p class="error">${esc(err || '')}</p>
+          <button class="btn primary block" type="submit">Log in</button>
+        </form>
+      </div>
+    </div>
+  </div>`;
+  $('#loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = $('#pw').value;
+    try {
+      const { token } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: pw }) });
+      TOKEN = token;
+      localStorage.setItem('qz_admin_token', token);
+      adminTab = 'quizzes'; editingQuizId = null;
+      renderAdmin();
+    } catch (e2) { renderAdminLogin(e2.message); }
+  };
+}
+
+async function renderAdminQuizzes() {
+  const el = $('#tabContent');
+  try {
+    const { quizzes } = await api('/api/admin/quizzes');
+    QUIZZES_CACHE = quizzes;
+  } catch (e) { el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+  el.innerHTML = `
+    <div class="row-between" style="margin-bottom:18px">
+      <p class="muted small" style="margin:0">Create a quiz, then share its link with your students.</p>
+      <button class="btn primary" id="newQuiz">+ New quiz</button>
+    </div>
+    ${QUIZZES_CACHE.length === 0
+      ? `<div class="card empty">No quizzes yet.<br><span class="small">Click <strong>+ New quiz</strong> to build your first one.</span></div>`
+      : QUIZZES_CACHE.map(q => `
+        <div class="card">
+          <div class="quiz-card">
+            <div style="flex:1;min-width:220px">
+              <h3>${esc(q.title)} <span class="pill ${q.isOpen ? 'ok' : 'neutral'}">${q.isOpen ? 'Open' : 'Closed'}</span></h3>
+              ${q.description ? `<p class="muted small" style="margin:2px 0 0">${esc(q.description)}</p>` : ''}
+              <div class="meta">
+                <span class="muted small">📋 ${q.questions.length} question${q.questions.length === 1 ? '' : 's'}</span>
+                <span class="muted small">⏱ ${q.timeLimitMinutes ? q.timeLimitMinutes + ' min' : 'No limit'}</span>
+                <span class="muted small">📨 ${q.submissionCount} submission${q.submissionCount === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn small ghost" data-copy="${esc(q.id)}">🔗 Copy student link</button>
+            <button class="btn small ghost" data-toggle="${esc(q.id)}">${q.isOpen ? 'Close quiz' : 'Open quiz'}</button>
+            <button class="btn small ghost" data-results="${esc(q.id)}">📊 View results</button>
+            <button class="btn small ghost" data-edit="${esc(q.id)}">✎ Edit</button>
+            <button class="btn small danger" data-del="${esc(q.id)}">Delete</button>
+          </div>
+        </div>`).join('')}
+    <div class="card plain" style="background:#eef0ff;border-color:#c7d2fe;margin-top:26px">
+      <h3 style="margin-top:0">📤 How students see your questions</h3>
+      <p class="small" style="margin:0">
+        Students see one question at a time with <strong>no indication of which answer is correct</strong>.
+        Question order and answer options are shuffled per student. Every submission is stored on the server — view them all under the <strong>Results</strong> tab from any device.
+      </p>
+    </div>`;
+
+  $('#newQuiz').onclick = () => { editingQuizId = 'new'; renderAdmin(); };
+  $$('[data-copy]').forEach(b => b.onclick = () => {
+    const link = shareLink(b.dataset.copy);
+    navigator.clipboard.writeText(link).then(
+      () => { b.textContent = '✓ Copied!'; setTimeout(() => b.textContent = '🔗 Copy student link', 1500); },
+      () => prompt('Copy this link:', link)
+    );
+  });
+  $$('[data-toggle]').forEach(b => b.onclick = async () => {
+    const q = QUIZZES_CACHE.find(x => x.id === b.dataset.toggle);
+    if (!q) return;
+    try {
+      const payload = { ...q, isOpen: !q.isOpen };
+      delete payload.submissionCount;
+      await api('/api/admin/quiz/' + q.id, { method: 'PUT', body: JSON.stringify(payload) });
+      renderAdminQuizzes();
+    } catch (e) { alert(e.message); }
+  });
+  $$('[data-results]').forEach(b => b.onclick = () => { resultsFilter = b.dataset.results; adminTab = 'results'; renderAdmin(); });
+  $$('[data-edit]').forEach(b => b.onclick = () => { editingQuizId = b.dataset.edit; renderAdmin(); });
+  $$('[data-del]').forEach(b => b.onclick = async () => {
+    const q = QUIZZES_CACHE.find(x => x.id === b.dataset.del);
+    if (!q) return;
+    if (!confirm(`Delete "${q.title}"?\n\nThis will also remove ${q.submissionCount} submission(s). This cannot be undone.`)) return;
+    try { await api('/api/admin/quiz/' + q.id, { method: 'DELETE' }); renderAdminQuizzes(); }
+    catch (e) { alert(e.message); }
+  });
+}
+
+function blankQuestion() {
+  return { id: uid(), text: '', topic: '', options: ['', '', '', ''], correctIndex: -1, explanation: '' };
+}
+
+async function renderQuizEditor(id) {
+  const isNew = id === 'new';
+  let existing = null;
+  if (!isNew) {
+    existing = QUIZZES_CACHE.find(q => q.id === id);
+    if (!existing) {
+      try { const { quizzes } = await api('/api/admin/quizzes'); QUIZZES_CACHE = quizzes; existing = QUIZZES_CACHE.find(q => q.id === id); } catch {}
+    }
+    if (!existing) { editingQuizId = null; return renderAdmin(); }
+  }
+  editorDraft = existing
+    ? JSON.parse(JSON.stringify(existing))
+    : { id: uid(), title:'', description:'', timeLimitMinutes:0, attemptsAllowed:1,
+        isOpen:true, shuffleQuestions:true, shuffleOptions:true, questions: [] };
+  delete editorDraft.submissionCount;
+  if (editorDraft.questions.length === 0) editorDraft.questions.push(blankQuestion());
+  paintEditor();
+}
+
+function paintEditor() {
+  const d = editorDraft;
+  app.innerHTML = `
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">${d.title ? esc(d.title) : 'New quiz'}</div>
+      <div class="row">
+        <button class="btn ghost small" id="back">← Back</button>
+        <button class="btn primary small" id="save">💾 Save quiz</button>
+      </div>
+    </header>
+    <div class="container">
+      <div class="card">
+        <h2>Quiz settings</h2>
+        <label>Title *<input type="text" id="e-title" value="${esc(d.title)}" placeholder="e.g. Biology — Chapter 3 Test"></label>
+        <label>Description / instructions
+          <textarea id="e-desc" rows="2" placeholder="Read each question carefully.">${esc(d.description)}</textarea>
+        </label>
+        <div class="grid3">
+          <label>Time limit (minutes)<input type="number" id="e-time" min="0" value="${d.timeLimitMinutes || 0}" placeholder="0 = no limit"></label>
+          <label>Attempts allowed<input type="number" id="e-attempts" min="1" value="${d.attemptsAllowed || 1}"></label>
+          <label>Status
+            <select id="e-open">
+              <option value="true"  ${d.isOpen ? 'selected' : ''}>Open — students can take it</option>
+              <option value="false" ${!d.isOpen ? 'selected' : ''}>Closed — hidden from students</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="e-shuffle" ${d.shuffleQuestions !== false ? 'checked' : ''}> 🔀 Shuffle question order for each student</label>
+        <label class="check"><input type="checkbox" id="e-shuffleOpts" ${d.shuffleOptions !== false ? 'checked' : ''}> 🔀 Shuffle answer options within each question</label>
+      </div>
+
+      <div class="card bulk-box">
+        <h2>📥 Bulk paste questions</h2>
+        <p class="muted small">
+          Paste <strong>all your questions at once</strong>. Mark the correct answer with any of:
+          <code>**bold**</code>, <code>*text*</code>, <code>* text</code>, <code>text *</code>,
+          <code>[x] text</code>, <code>text ✓</code>, <code>=> text</code>, <code>text (correct)</code>,
+          or add a line <code>Answer: B</code>.
+        </p>
+        <textarea id="bulkText" placeholder="1. What is the powerhouse of the cell?
+A) Nucleus
+B) **Mitochondria**
+C) Ribosome
+D) Golgi body
+Topic: Cell Biology
+Explanation: Mitochondria produce ATP.
+
+2. What is 7 × 8?
+A) 48
+B) 54
+C) 56 ✓
+D) 64
+Topic: Multiplication
+Explanation: 7 × 8 = 56."></textarea>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost small" id="bulkPreview">👁 Preview parse</button>
+          <button class="btn primary small" id="bulkReplace">↻ Replace all questions</button>
+          <button class="btn small" id="bulkAppend">+ Append to quiz</button>
+        </div>
+        <div id="bulkPreviewArea" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:16px">
+          <h2 style="margin:0">Questions in this quiz (${d.questions.length})</h2>
+          <button class="btn ghost small" id="addQ">+ Add blank question</button>
+        </div>
+        <div id="qlist">${d.questions.map((q, i) => questionRowHTML(q, i)).join('')}</div>
+        <button class="btn ghost block" id="addQ2" style="margin-top:6px">+ Add another blank question</button>
+      </div>
+
+      <div class="card plain" style="background:#f8f9fc">
+        <h3 style="margin-top:0">✍️ Paste format — examples</h3>
+        <p class="small muted">Any of these markers on the correct option will work:</p>
+        <pre class="code">1. Capital of France?
+A) London
+B) <span class="hl">**Paris**</span>
+C) Berlin
+D) Madrid
+Topic: Geography
+
+2. 5 × 6 = ?
+A) 25
+B) 30 <span class="hl">*</span>
+C) 35
+D) 40
+
+3. Which is a mammal?
+A) <span class="hl">[x]</span> Dolphin
+B) Shark
+C) Trout
+D) Octopus
+
+4. Chemical symbol for gold?
+A) Go
+B) Gd
+C) <span class="hl">=> Au</span>
+D) Ag
+Answer: C
+Explanation: From Latin "aurum".</pre>
+      </div>
+
+      <div class="row" style="justify-content:flex-end;margin-bottom:50px">
+        <button class="btn ghost" id="cancel">Cancel</button>
+        <button class="btn primary" id="save2">💾 Save quiz</button>
+      </div>
+    </div>
+  </div>`;
+
+  $('#back').onclick = $('#cancel').onclick = () => {
+    if (confirm('Discard unsaved changes?')) { editingQuizId = null; renderAdmin(); }
+  };
+  $('#save').onclick = $('#save2').onclick = saveEditor;
+  $('#addQ').onclick = $('#addQ2').onclick = () => {
+    syncEditorFromDOM(); editorDraft.questions.push(blankQuestion()); paintEditor();
+  };
+  $('#bulkPreview').onclick = () => {
+    const parsed = parseBulkQuestions($('#bulkText').value);
+    $('#bulkPreviewArea').innerHTML = parsed.length
+      ? `<p class="small" style="font-weight:700;color:#065f46">✓ Parsed ${parsed.length} question(s)</p>
+         ${parsed.map((q, i) => `
+            <div class="preview-item">
+              <div class="pq">${i + 1}. ${esc(q.text)}</div>
+              ${q.topic !== 'General' ? `<div class="po" style="color:#6b7280">Topic: ${esc(q.topic)}</div>` : ''}
+              ${q.options.map((o, oi) => `<div class="po ${oi === q.correctIndex ? 'correct' : ''}">${letter(oi)}) ${esc(o)}</div>`).join('')}
+              ${q.explanation ? `<div class="po" style="color:#6b7280">💡 ${esc(q.explanation)}</div>` : ''}
+            </div>`).join('')}`
+      : `<p class="small" style="color:var(--bad)">No questions detected.</p>`;
+  };
+  $('#bulkAppend').onclick = () => {
+    const parsed = parseBulkQuestions($('#bulkText').value);
+    if (!parsed.length) return alert('No questions detected.');
+    if (parsed.some(q => q.correctIndex < 0)) return alert('One or more questions have no highlighted answer.');
+    syncEditorFromDOM();
+    if (editorDraft.questions.length === 1 && !editorDraft.questions[0].text.trim() && editorDraft.questions[0].options.every(o => !o.trim())) editorDraft.questions = [];
+    editorDraft.questions.push(...parsed);
+    paintEditor();
+    alert(`✓ Added ${parsed.length} question(s).`);
+  };
+  $('#bulkReplace').onclick = () => {
+    const parsed = parseBulkQuestions($('#bulkText').value);
+    if (!parsed.length) return alert('No questions detected.');
+    if (parsed.some(q => q.correctIndex < 0)) return alert('One or more questions have no highlighted answer.');
+    if (!confirm(`Replace all ${editorDraft.questions.length} existing question(s) with these ${parsed.length}?`)) return;
+    syncEditorFromDOM();
+    editorDraft.questions = parsed;
+    paintEditor();
+    alert(`✓ Replaced with ${parsed.length} question(s).`);
+  };
+  $('#qlist').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    const row = btn.closest('.qrow');
+    const idx = [...$('#qlist').children].indexOf(row);
+    if (editorDraft.questions.length === 1) return alert('A quiz needs at least one question.');
+    syncEditorFromDOM();
+    editorDraft.questions.splice(idx, 1);
+    paintEditor();
+  });
+  $('#qlist').addEventListener('change', (e) => {
+    if (e.target.type !== 'radio') return;
+    const opts = e.target.closest('.opts');
+    opts.querySelectorAll('.opt').forEach(o => o.classList.remove('is-correct'));
+    e.target.closest('.opt').classList.add('is-correct');
+  });
+  $('#e-title').addEventListener('input', (e) => { $('.brand').textContent = e.target.value || 'New quiz'; });
+}
+
+function questionRowHTML(q, index) {
+  const qid = q.id || uid();
+  const optCount = Math.max(4, (q.options || []).length);
+  return `
+  <div class="qrow" data-qid="${esc(qid)}">
+    <div class="qrow-head">
+      <strong>Question ${index + 1}</strong>
+      <button type="button" class="btn ghost small" data-remove>🗑 Remove</button>
+    </div>
+    <label>Question text *
+      <textarea data-f="text" rows="2" placeholder="Type your question here...">${esc(q.text)}</textarea>
+    </label>
+    <label>Topic / skill tag
+      <input type="text" data-f="topic" value="${esc(q.topic)}" placeholder="e.g. Algebra, Cell Biology (used for feedback)">
+    </label>
+    <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">
+      Options — select the radio button next to the correct answer
+    </div>
+    <div class="opts">
+      ${Array.from({length: optCount}).map((_, i) => `
+        <label class="opt ${q.correctIndex === i ? 'is-correct' : ''}">
+          <input type="radio" name="correct-${esc(qid)}" value="${i}" ${q.correctIndex === i ? 'checked' : ''}>
+          <span class="letter">${letter(i)}</span>
+          <input class="opt-text" type="text" data-f="opt${i}" value="${esc((q.options || [])[i] || '')}" placeholder="Option ${letter(i)}">
+        </label>`).join('')}
+    </div>
+    <label>Explanation <span class="muted" style="font-weight:400">(shown to the student after grading)</span>
+      <textarea data-f="explanation" rows="2" placeholder="Why is this the correct answer?">${esc(q.explanation)}</textarea>
+    </label>
+  </div>`;
+}
+
+function syncEditorFromDOM() {
+  if (!editorDraft) return;
+  editorDraft.title = $('#e-title').value.trim();
+  editorDraft.description = $('#e-desc').value.trim();
+  editorDraft.timeLimitMinutes = Math.max(0, Number($('#e-time').value) || 0);
+  editorDraft.attemptsAllowed = Math.max(1, Number($('#e-attempts').value) || 1);
+  editorDraft.isOpen = $('#e-open').value === 'true';
+  editorDraft.shuffleQuestions = $('#e-shuffle').checked;
+  editorDraft.shuffleOptions = $('#e-shuffleOpts').checked;
+  editorDraft.questions = $$('#qlist .qrow').map(row => {
+    const get = f => (row.querySelector(`[data-f="${f}"]`)?.value || '').trim();
+    const sel = row.querySelector('input[type=radio]:checked');
+    return {
+      id: row.dataset.qid || uid(),
+      text: get('text'),
+      topic: get('topic'),
+      options: [...row.querySelectorAll('.opt-text')].map(inp => inp.value.trim()),
+      correctIndex: sel ? Number(sel.value) : -1,
+      explanation: get('explanation')
+    };
+  });
+}
+
+async function saveEditor() {
+  syncEditorFromDOM();
+  const d = editorDraft;
+  if (!d.title) return alert('Please give the quiz a title.');
+  if (d.questions.length === 0) return alert('Add at least one question.');
+  for (let i = 0; i < d.questions.length; i++) {
+    const q = d.questions[i];
+    if (!q.text) return alert(`Question ${i + 1} has no text.`);
+    if (q.options.filter(o => o).length < 2) return alert(`Question ${i + 1} needs at least 2 options.`);
+    if (q.correctIndex < 0 || !q.options[q.correctIndex]) return alert(`Question ${i + 1}: please select a valid correct answer.`);
+  }
+  d.questions.forEach(q => { while (q.options.length > 2 && !q.options[q.options.length - 1]) q.options.pop(); });
+
+  try {
+    const exists = QUIZZES_CACHE.some(x => x.id === d.id);
+    if (exists) await api('/api/admin/quiz/' + d.id, { method: 'PUT', body: JSON.stringify(d) });
+    else        await api('/api/admin/quiz',        { method: 'POST', body: JSON.stringify(d) });
+    editingQuizId = null; editorDraft = null; adminTab = 'quizzes';
+    renderAdmin();
+  } catch (e) { alert(e.message); }
+}
+
+/* ---------------- results ---------------- */
+async function renderAdminResults() {
+  const el = $('#tabContent');
+  try {
+    const { submissions } = await api('/api/admin/submissions');
+    SUBMISSIONS_CACHE = submissions;
+    const { quizzes } = await api('/api/admin/quizzes');
+    QUIZZES_CACHE = quizzes;
+  } catch (e) { el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+
+  const subs = resultsFilter === 'all' ? SUBMISSIONS_CACHE : SUBMISSIONS_CACHE.filter(s => s.quizId === resultsFilter);
+  const avg = subs.length ? Math.round(subs.reduce((a, s) => a + s.percent, 0) / subs.length) : 0;
+
+  el.innerHTML = `
+    <div class="row-between" style="margin-bottom:16px">
+      <select id="filterQuiz" style="width:auto;min-width:220px;margin:0">
+        <option value="all">All quizzes (${SUBMISSIONS_CACHE.length})</option>
+        ${QUIZZES_CACHE.map(q => `
+          <option value="${esc(q.id)}" ${resultsFilter === q.id ? 'selected' : ''}>
+            ${esc(q.title)} (${SUBMISSIONS_CACHE.filter(s => s.quizId === q.id).length})
+          </option>`).join('')}
+      </select>
+      <div class="row">
+        <button class="btn ghost small" id="refresh">↻ Refresh</button>
+        <button class="btn ghost small" id="exportCsv" ${subs.length ? '' : 'disabled'}>⬇ Export CSV</button>
+        <button class="btn danger small" id="clearShown" ${subs.length ? '' : 'disabled'}>Clear shown</button>
+      </div>
+    </div>
+    ${subs.length === 0
+      ? `<div class="card empty">No submissions yet.<br><span class="small">Share a quiz link with your students — their results will appear here.</span></div>`
+      : `
+      <div class="stats">
+        <div class="stat"><span class="stat-num">${subs.length}</span><span class="muted small">Submissions</span></div>
+        <div class="stat"><span class="stat-num">${avg}%</span><span class="muted small">Average score</span></div>
+        <div class="stat"><span class="stat-num">${Math.max(...subs.map(s => s.percent))}%</span><span class="muted small">Highest</span></div>
+        <div class="stat"><span class="stat-num">${Math.min(...subs.map(s => s.percent))}%</span><span class="muted small">Lowest</span></div>
+      </div>
+      <div class="card table-card">
+        <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr>
+            <th>Student</th><th>Email</th><th>Quiz</th>
+            <th>Score</th><th>%</th><th>Time</th><th>Submitted</th>
+          </tr></thead>
+          <tbody>
+            ${subs.map((s, i) => `
+              <tr class="sub-row" data-i="${i}">
+                <td><strong>${esc(s.studentName)}</strong></td>
+                <td class="muted small">${esc(s.studentEmail || '—')}</td>
+                <td class="small">${esc(s.quizTitle)}</td>
+                <td>${s.score}/${s.total}</td>
+                <td><span class="pill ${s.percent >= 70 ? 'ok' : s.percent >= 40 ? 'mid' : 'bad'}">${s.percent}%</span></td>
+                <td class="muted small">${fmtTime(s.timeTakenSeconds)}</td>
+                <td class="muted small">${fmtDate(s.submittedAt)}</td>
+              </tr>
+              <tr class="detail-row" data-d="${i}" hidden><td colspan="7">${renderSubmissionDetail(s)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <p class="hint" style="text-align:center">Click any row to expand the full answer breakdown.</p>
+    `}`;
+
+  $('#filterQuiz').onchange = (e) => { resultsFilter = e.target.value; renderAdminResults(); };
+  $('#refresh').onclick = () => renderAdminResults();
+  $('#exportCsv').onclick = () => {
+    const rows = [['Name','Email','Quiz','Score','Total','Percent','Time (seconds)','Submitted At']];
+    subs.forEach(s => rows.push([
+      s.studentName, s.studentEmail, s.quizTitle,
+      s.score, s.total, s.percent, s.timeTakenSeconds, s.submittedAt
+    ]));
+    const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const name = resultsFilter === 'all'
+      ? 'all-results.csv'
+      : `results-${(QUIZZES_CACHE.find(q => q.id === resultsFilter)?.title || 'quiz').replace(/[^a-z0-9]+/gi, '_')}.csv`;
+    download(csv, name, 'text/csv');
+  };
+  $('#clearShown').onclick = async () => {
+    if (!confirm(`Permanently delete ${subs.length} submission(s)? This cannot be undone.`)) return;
+    const ids = subs.map(s => s.id).join(',');
+    try { await api('/api/admin/submissions?ids=' + encodeURIComponent(ids), { method: 'DELETE' }); renderAdminResults(); }
+    catch (e) { alert(e.message); }
+  };
+  $$('.sub-row').forEach(row => {
+    row.onclick = () => {
+      const d = $(`.detail-row[data-d="${row.dataset.i}"]`);
+      d.hidden = !d.hidden;
+    };
+  });
+}
+
+function renderSubmissionDetail(s) {
+  const quiz = QUIZZES_CACHE.find(q => q.id === s.quizId);
+  if (!quiz) return '<p class="muted small">Original quiz was deleted — answer details unavailable.</p>';
+  return s.details.map((d, i) => {
+    const q = quiz.questions.find(x => x.id === d.questionId);
+    if (!q) return '';
+    const your = d.chosenIndex == null ? '<em>Not answered</em>' : esc(q.options[d.chosenIndex] ?? '—');
+    const right = esc(q.options[q.correctIndex] ?? '—');
+    return `
+      <div class="detail-item">
+        <strong>${d.correct ? '✓' : '✗'} ${i + 1}. ${esc(q.text)}</strong>
+        <span class="pill neutral" style="margin-left:6px">${esc(d.topic || 'General')}</span>
+        <div class="muted small" style="margin-top:3px">
+          Answered: ${your}
+          ${d.correct ? '' : ` · Correct: <strong style="color:var(--ok)">${right}</strong>`}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ---------------- settings ---------------- */
+function renderAdminSettings() {
+  const el = $('#tabContent');
+  el.innerHTML = `
+    <div class="card">
+      <h2>Change admin password</h2>
+      <p class="muted small">You'll use this to log in to the admin panel. Keep it safe.</p>
+      <form id="pwForm" autocomplete="off">
+        <label>Current password<input type="password" id="pwCurrent" required></label>
+        <div class="grid2">
+          <label>New password<input type="password" id="pwNew" required minlength="6" placeholder="At least 6 characters"></label>
+          <label>Confirm new password<input type="password" id="pwConfirm" required minlength="6"></label>
+        </div>
+        <p class="error" id="pwError"></p>
+        <button class="btn primary" type="submit">Update password</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="muted small">Download all your quizzes and results as a JSON file. You can restore it later if needed.</p>
+      <div class="row">
+        <button class="btn ghost" id="backupBtn">⬇ Download backup</button>
+        <button class="btn ghost" id="restoreBtn">⬆ Restore from backup</button>
+        <input type="file" id="restoreFile" accept=".json" hidden>
+      </div>
+    </div>
+    <div class="card" style="border-color:#fecaca;background:#fff5f5">
+      <h2 style="color:#991b1b">Danger zone</h2>
+      <p class="muted small">These actions cannot be undone.</p>
+      <div class="row">
+        <button class="btn danger" id="clearSubs">Delete all submissions</button>
+      </div>
+    </div>`;
+  $('#pwForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('#pwError'); err.textContent = '';
+    const cur = $('#pwCurrent').value, nw = $('#pwNew').value, cf = $('#pwConfirm').value;
+    if (nw !== cf) return err.textContent = 'New passwords do not match.';
+    if (nw.length < 6) return err.textContent = 'New password must be at least 6 characters.';
+    try { await api('/api/admin/password', { method: 'PUT', body: JSON.stringify({ current: cur, newPassword: nw }) }); alert('✓ Password updated.'); e.target.reset(); }
+    catch (e2) { err.textContent = e2.message; }
+  };
+  $('#backupBtn').onclick = async () => {
+    try {
+      const data = await api('/api/admin/backup');
+      download(JSON.stringify(data, null, 2), `quiz-portal-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+    } catch (e) { alert(e.message); }
+  };
+  $('#restoreBtn').onclick = () => $('#restoreFile').click();
+  $('#restoreFile').onchange = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data.quizzes || !Array.isArray(data.quizzes)) throw new Error('Invalid file');
+        if (!confirm('Restoring will REPLACE all current quizzes and results. Continue?')) return;
+        await api('/api/admin/restore', { method: 'POST', body: JSON.stringify(data) });
+        alert('✓ Backup restored.');
+        renderAdmin();
+      } catch (e2) { alert('Restore failed: ' + e2.message); }
+    };
+    reader.readAsText(file);
+  };
+  $('#clearSubs').onclick = async () => {
+    if (!confirm('Delete ALL submissions? This cannot be undone.')) return;
+    try { await api('/api/admin/submissions', { method: 'DELETE' }); renderAdmin(); }
+    catch (e) { alert(e.message); }
+  };
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+render();
+</script>
+</body>
+</html>
